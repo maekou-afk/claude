@@ -430,9 +430,13 @@ Public Sub SetupImportButton()
 
     Dim anchor As Range
     Set anchor = ws.Range("B4")
-    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, anchor.Left, anchor.Top, 220, 40)
+    ' 案内文（「…ボタンが表示されます」）を消し、行の高さをボタンに合わせる
+    If InStr(CStr(anchor.Value), "ボタンが表示されます") > 0 Then anchor.ClearContents
+    anchor.EntireRow.RowHeight = 48
+    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, anchor.Left, anchor.Top + 4, 220, 40)
     With shp
         .Name = "btnImportGA4Csv"
+        .Placement = xlMove
         .OnAction = "ImportGA4Csv"
         .Fill.ForeColor.RGB = RGB(31, 78, 121)
         .Line.Visible = msoFalse
