@@ -412,28 +412,35 @@ Private Sub WriteLog(ByVal path As String, ByVal charset As String, ByVal sheetN
     ws.Cells(r, 7).Value = "'" & path
 End Sub
 
-'------------------------------------------------------------------------------
-' 初回のみ実行：「メニュー」シートに［CSVを取り込む］ボタンを作成
+''------------------------------------------------------------------------------
+' 初回のみ実行：選択中のシート・セル位置に［CSVを取り込む］ボタンを作成
+'   - 1セル選択 ：そのセルの左上を起点に標準サイズ（220×40）で作成
+'   - 複数セル選択：選択範囲いっぱいの大きさで作成
+'   - 再実行すると、同じシート上の既存ボタンを削除して作り直す（位置の変更に使用）
 '------------------------------------------------------------------------------
 Public Sub SetupImportButton()
-    Dim ws As Worksheet
-    If SheetExists(MENU_SHEET) Then
-        Set ws = ThisWorkbook.Worksheets(MENU_SHEET)
-    Else
-        Set ws = ThisWorkbook.Worksheets(1)
+    If TypeName(Selection) <> "Range" Then
+        MsgBox "ボタンを置きたいセルを選択してから実行してください。", vbExclamation
+        Exit Sub
     End If
+
+    Dim ws As Worksheet, target As Range
+    Set ws = ActiveSheet
+    Set target = Selection.Areas(1)
 
     Dim shp As Shape
     For Each shp In ws.Shapes
         If shp.Name = "btnImportGA4Csv" Then shp.Delete: Exit For
     Next shp
 
-    Dim anchor As Range
-    Set anchor = ws.Range("B4")
-    ' 案内文（「…ボタンが表示されます」）を消し、行の高さをボタンに合わせる
-    If InStr(CStr(anchor.Value), "ボタンが表示されます") > 0 Then anchor.ClearContents
-    anchor.EntireRow.RowHeight = 48
-    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, anchor.Left, anchor.Top + 4, 220, 40)
+    Dim w As Double, h As Double
+    If target.Cells.Count > 1 Then
+        w = target.Width: h = target.Height
+    Else
+        w = 220: h = 40
+    End If
+
+    Set shp = ws.Shapes.AddShape(msoShapeRoundedRectangle, target.Left, target.Top, w, h)
     With shp
         .Name = "btnImportGA4Csv"
         .Placement = xlMove
@@ -449,6 +456,7 @@ Public Sub SetupImportButton()
             .VerticalAnchor = msoAnchorMiddle
         End With
     End With
-    MsgBox "「" & ws.Name & "」シートに取り込みボタンを作成しました。" & vbLf & _
-           "ブックを「Excel マクロ有効ブック (*.xlsm)」形式で保存してください。", vbInformation
+    MsgBox "「" & ws.Name & "」シートの " & target.Address(False, False) & " に取り込みボタンを作成しました。" & vbLf & _
+           "位置を変えたいときは、別のセルを選択して再度実行してください。" & vbLf & _
+           "ブックは「Excel マクロ有効ブック (*.xlsm)」形式で保存してください。", vbInformation
 End Sub
